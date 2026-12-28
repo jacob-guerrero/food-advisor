@@ -1,0 +1,70 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+  line-height: 1.4;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1rem;
+  display: grid;
+  gap: 1rem;
+}
+label {
+  display: grid;
+  gap: 0.25rem;
+}
+input,
+select,
+button,
+.button {
+  font: inherit;
+  padding: 0.6rem;
+  border-radius: 0.5rem;
+  min-width: 0;
+}
+.button {
+  border: 1px solid;
+  text-align: center;
+}
+.button:focus-within {
+  outline: 2px solid Highlight;
+}
+.hidden {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.row input {
+  flex: 1;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+[aria-invalid="true"] {
+  border: 2px solid #c62828;
+}
+.warning {
+  color: #b45309;
+}
+.result {
+  border: 2px solid;
+  border-radius: 0.75rem;
+  padding: 0 1rem;
+}
+footer {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
