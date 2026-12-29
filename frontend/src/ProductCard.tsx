@@ -25,6 +25,7 @@ type Props = { index: number; draft: Draft; onChange: (patch: Partial<Draft>) =>
 export function ProductCard({ index, draft, onChange }: Props) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
 
   async function search(code: string) {
     setBusy(true);
@@ -33,6 +34,7 @@ export function ProductCard({ index, draft, onChange }: Props) {
       const found = await fetchProduct(code);
       if (!found) {
         onChange({ code, name: "", values: {}, allergens: [] });
+        setOpen(true);
         setStatus("No está en la base. Copia los datos de la etiqueta (columna por 100 g).");
         return;
       }
@@ -69,9 +71,12 @@ export function ProductCard({ index, draft, onChange }: Props) {
   }
 
   return (
-    <fieldset>
-      <legend>Producto {index + 1}</legend>
-      <label className="button">
+    <section className="card">
+      <h2>
+        <span className="badge">{index + 1}</span>
+        {draft.name || `Producto ${index + 1}`}
+      </h2>
+      <label className="button primary">
         📷 Escanear código de barras
         <input
           type="file"
@@ -99,12 +104,13 @@ export function ProductCard({ index, draft, onChange }: Props) {
         </button>
       </div>
       <p role="status">{status}</p>
-      <label>
-        Nombre
-        <input value={draft.name} onChange={(e) => onChange({ name: e.target.value })} />
-      </label>
-      <details>
-        <summary>Datos por 100 g o 100 ml</summary>
+      <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary>Ver o escribir los datos</summary>
+        <label>
+          Nombre
+          <input value={draft.name} onChange={(e) => onChange({ name: e.target.value })} />
+        </label>
+        <p className="hint">Valores por 100 g o 100 ml</p>
         <div className="grid">
           {(Object.keys(UNITS) as Key[]).map((key) => {
             const text = draft.values[key] ?? "";
@@ -125,6 +131,6 @@ export function ProductCard({ index, draft, onChange }: Props) {
       {draft.allergens.length > 0 && (
         <p className="warning">⚠️ Contiene: {draft.allergens.join(", ")}</p>
       )}
-    </fieldset>
+    </section>
   );
 }

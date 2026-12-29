@@ -1,37 +1,96 @@
 :root {
+  --bg: #f6f7f2;
+  --card: #ffffff;
+  --text: #1c2119;
+  --muted: #5f6859;
+  --line: #e2e6da;
+  --accent: #2f7d32;
+  --on-accent: #ffffff;
+  --soft: #e8f3e6;
+  --warn: #9a4d00;
   font-family: system-ui, sans-serif;
   color-scheme: light dark;
-  line-height: 1.4;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10130f;
+    --card: #1a1f18;
+    --text: #eef2ea;
+    --muted: #a3ad9c;
+    --line: #2c3429;
+    --accent: #8bd07f;
+    --on-accent: #0c1f0a;
+    --soft: #22331f;
+    --warn: #ffb866;
+  }
+}
+* {
+  box-sizing: border-box;
 }
 body {
   margin: 0;
 }
 main {
-  max-width: 32rem;
+  max-width: 28rem;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 1.25rem 1rem 2rem;
   display: grid;
   gap: 1rem;
 }
-label {
-  display: grid;
-  gap: 0.25rem;
+main > * {
+  min-width: 0;
 }
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+header p,
+.hint {
+  margin: 0.25rem 0;
+  color: var(--muted);
+}
+
 input,
-select,
 button,
 .button {
   font: inherit;
-  padding: 0.6rem;
-  border-radius: 0.5rem;
+  color: inherit;
   min-width: 0;
+  min-height: 2.9rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--card);
 }
-.button {
-  border: 1px solid;
-  text-align: center;
+button,
+.button,
+summary,
+.goals label {
+  cursor: pointer;
 }
-.button:focus-within {
-  outline: 2px solid Highlight;
+button {
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible,
+label:focus-within.button,
+.goals label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .hidden {
   position: absolute;
@@ -39,32 +98,137 @@ button,
   width: 1px;
   height: 1px;
 }
+
+.goals {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.goals legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.goals label {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 0.6rem 0.4rem;
+  font-size: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+.goals label:has(:checked) {
+  background: var(--soft);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+}
+.card > * {
+  min-width: 0;
+}
+.badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+.primary {
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
 .row {
   display: flex;
   gap: 0.5rem;
-  margin-top: 0.5rem;
 }
 .row input {
   flex: 1;
 }
+.card input {
+  background: var(--bg);
+}
+[role="status"] {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+[role="status"]:empty {
+  display: none;
+}
+summary {
+  color: var(--muted);
+  font-size: 0.9rem;
+  padding: 0.25rem 0;
+}
+details label {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+details input {
+  width: 100%;
+  color: var(--text);
+  font-size: 1rem;
+}
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  gap: 0 0.5rem;
 }
 [aria-invalid="true"] {
-  border: 2px solid #c62828;
+  border: 2px solid #d32f2f;
+}
+.add {
+  background: transparent;
+  border-style: dashed;
+  color: var(--accent);
 }
 .warning {
-  color: #b45309;
+  margin: 0;
+  color: var(--warn);
 }
 .result {
-  border: 2px solid;
-  border-radius: 0.75rem;
-  padding: 0 1rem;
+  padding: 1.25rem;
+  background: var(--soft);
+  border: 2px solid var(--accent);
+  border-radius: 1.25rem;
+}
+.result p {
+  margin: 0.5rem 0 0;
+}
+.result ol {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
 }
 footer {
-  font-size: 0.8rem;
-  opacity: 0.8;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+a {
+  color: var(--accent);
 }

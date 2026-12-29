@@ -23,7 +23,7 @@ function Result({ goal, drafts }: { goal: Goal; drafts: Draft[] }) {
   const filled = drafts
     .map((d, i) => ({ name: d.name || `Producto ${i + 1}`, draft: d }))
     .filter((p) => Object.values(p.draft.values).some(Boolean));
-  if (filled.length < 2) return <p>Agrega al menos 2 productos para comparar.</p>;
+  if (filled.length < 2) return <p className="hint">Agrega al menos 2 productos para comparar.</p>;
 
   let ranking: ReturnType<typeof rank>;
   try {
@@ -56,17 +56,25 @@ export function App() {
 
   return (
     <main>
-      <h1>¿Cuál me conviene?</h1>
-      <label>
-        Mi meta
-        <select value={goal} onChange={(e) => setGoal(e.target.value as Goal)}>
-          {Object.entries(GOALS).map(([value, text]) => (
-            <option key={value} value={value}>
-              {text}
-            </option>
-          ))}
-        </select>
-      </label>
+      <header>
+        <h1>¿Cuál me conviene?</h1>
+        <p>Compara 2 o 3 productos según tu meta.</p>
+      </header>
+      <fieldset className="goals">
+        <legend>Mi meta</legend>
+        {Object.entries(GOALS).map(([value, text]) => (
+          <label key={value}>
+            <input
+              type="radio"
+              name="meta"
+              className="hidden"
+              checked={goal === value}
+              onChange={() => setGoal(value as Goal)}
+            />
+            {text}
+          </label>
+        ))}
+      </fieldset>
       {drafts.map((draft, index) => (
         <ProductCard
           // biome-ignore lint/suspicious/noArrayIndexKey: las tarjetas solo se agregan al final.
@@ -79,7 +87,11 @@ export function App() {
         />
       ))}
       {drafts.length < 3 && (
-        <button type="button" onClick={() => setDrafts((all) => [...all, emptyDraft()])}>
+        <button
+          type="button"
+          className="add"
+          onClick={() => setDrafts((all) => [...all, emptyDraft()])}
+        >
           + Agregar otro producto
         </button>
       )}
