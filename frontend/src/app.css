@@ -232,3 +232,45 @@ footer {
 a {
   color: var(--accent);
 }
+select {
+  font: inherit;
+  color: inherit;
+  min-height: 2.9rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--bg);
+  width: 100%;
+}
+.secondary {
+  display: grid;
+  place-items: center;
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.card .primary {
+  background: var(--accent);
+}
+.camera {
+  width: 100%;
+  border-radius: 0.75rem;
+  background: #000;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.row > button {
+  flex: none;
+}
+.seal {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 0.35rem;
+  background: #111;
+  border: 1px solid #fff;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}

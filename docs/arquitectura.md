@@ -4,11 +4,12 @@
 
 **Stack:** React + TypeScript + Vite, servido por nginx en un contenedor.
 
-**Sin backend ni base de datos:** los datos vienen de Open Food Facts directo desde el navegador y el puntaje son reglas fijas (`frontend/src/score.ts`).
-Se agrega FastAPI (+ Postgres) cuando haga falta historial de compras, cuentas, guardar productos colombianos que faltan, o leer etiquetas con IA (la llave no puede ir en el navegador).
+**Datos y puntaje:** Open Food Facts directo desde el navegador; reglas fijas y sellos estimados en `frontend/src/score.ts`. Mis productos se guardan en el celular (localStorage).
+
+**Backend (FastAPI):** solo lee la foto de la tabla nutricional, porque la llave de la API no puede ir en el navegador. Sin base de datos.
 
 **Modelo de datos:** `Producto { nombre, alergenos[], por 100 g: kcal, proteina, azucar, grasaSat?, fibra?, sodio? (g) }`.
 
-**Límites:** nada se guarda; todos los valores son por 100 g/ml; no es consejo médico.
+**Límites:** todos los valores son por 100 g/ml; no es consejo médico.
 
-**Entornos:** `npm run dev` (desarrollo), `docker compose up` (build de producción). Sin variables de entorno todavía.
+**Entornos:** `npm run dev` (desarrollo), `docker compose up` (build de producción). Variables en `.env.example`. Plan de la app completa: `plan.md`.

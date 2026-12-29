@@ -1,5 +1,5 @@
 export type Goal = "musculo" | "bajar" | "subir";
-export type Key = "kcal" | "proteina" | "azucar" | "grasaSat" | "fibra" | "sodio";
+export type Key = "kcal" | "proteina" | "azucar" | "azucarAnadido" | "grasaSat" | "fibra" | "sodio";
 /** Valores por 100 g o 100 ml. Sodio en gramos. */
 export type Nutrients = Partial<Record<Key, number>>;
 
@@ -9,6 +9,7 @@ export const LABELS: Record<Key, string> = {
   kcal: "calorías",
   proteina: "proteína",
   azucar: "azúcar",
+  azucarAnadido: "azúcar añadido",
   grasaSat: "grasa saturada",
   fibra: "fibra",
   sodio: "sodio",
@@ -19,16 +20,59 @@ const REF: Record<Key, number> = {
   kcal: 2000,
   proteina: 50,
   azucar: 50,
+  azucarAnadido: 50,
   grasaSat: 20,
   fibra: 25,
   sodio: 2,
 };
 
 const WEIGHTS: Record<Goal, Record<Key, number>> = {
-  musculo: { kcal: 0, proteina: 3, azucar: -1, grasaSat: -0.5, fibra: 0.5, sodio: -0.5 },
-  bajar: { kcal: -3, proteina: 1.5, azucar: -1.5, grasaSat: -0.5, fibra: 1.5, sodio: -0.5 },
-  subir: { kcal: 3, proteina: 2, azucar: -0.5, grasaSat: -0.5, fibra: 0, sodio: -0.5 },
+  musculo: {
+    kcal: 0,
+    proteina: 3,
+    azucar: -1,
+    azucarAnadido: 0,
+    grasaSat: -0.5,
+    fibra: 0.5,
+    sodio: -0.5,
+  },
+  bajar: {
+    kcal: -3,
+    proteina: 1.5,
+    azucar: -1.5,
+    azucarAnadido: 0,
+    grasaSat: -0.5,
+    fibra: 1.5,
+    sodio: -0.5,
+  },
+  subir: {
+    kcal: 3,
+    proteina: 2,
+    azucar: -0.5,
+    azucarAnadido: 0,
+    grasaSat: -0.5,
+    fibra: 0,
+    sodio: -0.5,
+  },
 };
+
+// Puntos que resta cada sello; estimación propia.
+const SEAL_PENALTY = 0.15;
+
+/**
+ * Sellos estimados con los umbrales de la Resolución 2492 de 2022 (sólidos, por 100 g).
+ * No cubre grasas trans, edulcorantes ni las excepciones (p. ej. alimentos sin procesar).
+ */
+export function seals(p: Nutrients): string[] {
+  const out: string[] = [];
+  const { kcal, sodio, grasaSat } = p;
+  // La norma mide azúcares libres; si la etiqueta no trae añadidos, se usa el total.
+  const sugar = p.azucarAnadido ?? p.azucar;
+  if (kcal && sugar !== undefined && sugar * 4 >= kcal * 0.1) out.push("azúcares");
+  if (kcal && grasaSat !== undefined && grasaSat * 9 >= kcal * 0.1) out.push("grasas saturadas");
+  if (sodio !== undefined && (sodio >= 0.3 || (kcal && sodio * 1000 >= kcal))) out.push("sodio");
+  return out;
+}
 
 export type Ranking = {
   /** Índices de los productos, del mejor al peor. */
@@ -50,7 +94,9 @@ export function rank(goal: Goal, products: Nutrients[]): Ranking {
   if (missing.length > 0) throw new Error(`Faltan datos: ${missing.map((k) => LABELS[k])}`);
 
   const part = (p: Nutrients, k: Key) => (WEIGHTS[goal][k] * (p[k] as number)) / REF[k];
-  const scores = products.map((p) => used.reduce((sum, k) => sum + part(p, k), 0));
+  const scores = products.map((p) =>
+    used.reduce((sum, k) => sum + part(p, k), -SEAL_PENALTY * seals(p).length),
+  );
   const order = scores.map((_, i) => i).sort((a, b) => scores[b] - scores[a]);
   const [best, second] = [products[order[0]], products[order[1]]];
   const diff = used.map((k) => ({ k, d: part(best, k) - part(second, k) }));
@@ -65,7 +111,7 @@ export function rank(goal: Goal, products: Nutrients[]): Ranking {
       .sort((a, b) => a.d - b.d)
       .map((x) => x.k),
     tie: scores[order[0]] - scores[order[1]] < 0.05,
-    ignored: keys.filter((k) => !used.includes(k)),
+    ignored: keys.filter((k) => !used.includes(k) && WEIGHTS[goal][k] !== 0),
   };
 }
 
@@ -73,6 +119,7 @@ const MAX: Record<Key, number> = {
   kcal: 900,
   proteina: 100,
   azucar: 100,
+  azucarAnadido: 100,
   grasaSat: 100,
   fibra: 100,
   sodio: 40,

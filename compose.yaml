@@ -3,5 +3,13 @@ services:
     build: ./frontend
     ports:
       - "8080:8080"
+    depends_on:
+      - backend
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/health"]
+  backend:
+    build: ./backend
+    environment:
+      # Vacías = la lectura de etiquetas queda apagada.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ACCESS_CODE: ${ACCESS_CODE:-}

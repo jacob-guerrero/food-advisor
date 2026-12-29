@@ -32,6 +32,7 @@ export async function fetchProduct(code: string): Promise<Found | null> {
       kcal: clean("kcal", n["energy-kcal_100g"]),
       proteina: clean("proteina", n.proteins_100g),
       azucar: clean("azucar", n.sugars_100g),
+      azucarAnadido: clean("azucarAnadido", n["added-sugars_100g"]),
       grasaSat: clean("grasaSat", n["saturated-fat_100g"]),
       fibra: clean("fibra", n.fiber_100g),
       sodio: clean("sodio", n.sodium_100g),

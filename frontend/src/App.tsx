@@ -1,6 +1,8 @@
-import { useState } from "react";
-import { type Draft, emptyDraft, ProductCard } from "./ProductCard.tsx";
-import { type Goal, type Key, LABELS, type Nutrients, parseLabel, rank } from "./score.ts";
+import { useEffect, useState } from "react";
+import { labelReadingEnabled } from "./label.ts";
+import { ProductCard } from "./ProductCard.tsx";
+import { type Draft, emptyDraft, loadSaved, remove, storeSaved, upsert } from "./products.ts";
+import { type Goal, type Key, LABELS, type Nutrients, parseLabel, rank, seals } from "./score.ts";
 
 const GOALS: Record<Goal, string> = {
   musculo: "Ganar músculo",
@@ -41,10 +43,21 @@ function Result({ goal, drafts }: { goal: Goal; drafts: Draft[] }) {
       {!tie && pros.length > 0 && <p>✅ Mejor en: {list(pros)}.</p>}
       {!tie && cons.length > 0 && <p>➖ Peor en: {list(cons)}.</p>}
       <ol>
-        {order.map((i) => (
-          <li key={i}>{filled[i].name}</li>
-        ))}
+        {order.map((i) => {
+          const found = seals(toNutrients(filled[i].draft));
+          return (
+            <li key={i}>
+              {filled[i].name}
+              {found.map((s) => (
+                <span key={s} className="seal">
+                  Exceso en {s}
+                </span>
+              ))}
+            </li>
+          );
+        })}
       </ol>
+      <p className="hint">Sellos estimados con los datos; manda el que trae el empaque.</p>
       {ignored.length > 0 && <p>No se comparó (faltan datos): {list(ignored)}.</p>}
     </section>
   );
@@ -53,6 +66,19 @@ function Result({ goal, drafts }: { goal: Goal; drafts: Draft[] }) {
 export function App() {
   const [goal, setGoal] = useState<Goal>("musculo");
   const [drafts, setDrafts] = useState([emptyDraft(), emptyDraft()]);
+
+  const [saved, setSaved] = useState(loadSaved);
+  const [labelReading, setLabelReading] = useState(false);
+
+  useEffect(() => {
+    labelReadingEnabled().then(setLabelReading);
+  }, []);
+
+  function update(list: Draft[]) {
+    const ok = storeSaved(list);
+    if (ok) setSaved(list);
+    return ok;
+  }
 
   return (
     <main>
@@ -81,6 +107,10 @@ export function App() {
           key={index}
           index={index}
           draft={draft}
+          saved={saved}
+          labelReading={labelReading}
+          onSave={(p) => update(upsert(saved, p))}
+          onRemove={(p) => update(remove(saved, p))}
           onChange={(patch) =>
             setDrafts((all) => all.map((d, i) => (i === index ? { ...d, ...patch } : d)))
           }
