@@ -1,6 +1,8 @@
-import type { Key } from "./score.ts";
+import { type Key, type Nutrients, parseLabel } from "./score.ts";
 
 export type Draft = {
+  /** Solo en productos guardados en el servidor. */
+  id?: number;
   code: string;
   name: string;
   values: Partial<Record<Key, string>>;
@@ -56,4 +58,13 @@ export function storeSaved(list: Draft[]): boolean {
   } catch {
     return false;
   }
+}
+
+export function toNutrients(draft: Draft): Nutrients {
+  const out: Nutrients = {};
+  for (const [key, text] of Object.entries(draft.values) as [Key, string][]) {
+    const value = parseLabel(key, text);
+    if (value !== undefined) out[key] = value;
+  }
+  return out;
 }

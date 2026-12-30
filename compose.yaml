@@ -10,6 +10,25 @@ services:
   backend:
     build: ./backend
     environment:
+      DATABASE_URL: postgresql+psycopg://food:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}@db:5432/food
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       # Vacías = la lectura de etiquetas queda apagada.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ACCESS_CODE: ${ACCESS_CODE:-}
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: food
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: food
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "food"]
+      interval: 3s
+
+volumes:
+  db-data:

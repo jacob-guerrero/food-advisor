@@ -3,15 +3,6 @@ import type { Key } from "./score.ts";
 const API = `${import.meta.env.BASE_URL}api`;
 const CODE_STORE = "codigo-acceso";
 
-export async function labelReadingEnabled(): Promise<boolean> {
-  try {
-    const res = await fetch(`${API}/health`);
-    return res.ok && (await res.json()).labelReading === true;
-  } catch {
-    return false;
-  }
-}
-
 async function shrink(file: File): Promise<Blob> {
   const image = await createImageBitmap(file);
   const scale = Math.min(1, 1600 / Math.max(image.width, image.height));

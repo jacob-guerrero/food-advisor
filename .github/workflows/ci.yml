@@ -30,3 +30,6 @@ jobs:
       - run: ruff format --check .
       - run: ruff check .
       - run: pytest -q
+      - run: alembic upgrade head && alembic check
+        env:
+          DATABASE_URL: sqlite:////tmp/ci.db

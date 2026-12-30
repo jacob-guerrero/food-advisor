@@ -1,0 +1,71 @@
+import type { Draft } from "./products.ts";
+
+const BASE = `${import.meta.env.BASE_URL}api`;
+
+export type Me = { username: string; invite_code: string; members: string[] };
+export type Product = Draft & { id: number };
+export type Purchase = {
+  id: number;
+  quantity: number;
+  price_cop: number | null;
+  bought_on: string;
+  buyer: string | null;
+  product: Product;
+};
+export type NewPurchase = { quantity: number; price_cop: number | null; bought_on: string };
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    throw new ApiError(0, "Sin conexión con el servidor.");
+  }
+  if (!res.ok) throw new ApiError(res.status, "Algo salió mal. Revisa los datos.");
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+
+/** Mensaje según el código HTTP, para cada pantalla. */
+export const explain = (error: unknown, byStatus: Record<number, string> = {}) =>
+  error instanceof ApiError
+    ? (byStatus[error.status] ?? error.message)
+    : "Algo salió mal. Intenta de nuevo.";
+
+export async function health(): Promise<{ accounts: boolean; labelReading: boolean }> {
+  try {
+    return await request("/health");
+  } catch {
+    return { accounts: false, labelReading: false };
+  }
+}
+
+export const api = {
+  me: () => request<Me>("/v1/me"),
+  register: (data: { username: string; password: string; consent: boolean; invite_code: string }) =>
+    request<Me>("/v1/auth/register", "POST", data),
+  login: (data: { username: string; password: string }) =>
+    request<Me>("/v1/auth/login", "POST", data),
+  logout: () => request<void>("/v1/auth/logout", "POST"),
+  deleteAccount: (password: string) => request<void>("/v1/me", "DELETE", { password }),
+  products: () => request<Product[]>("/v1/products"),
+  saveProduct: ({ code, name, values, allergens }: Draft) =>
+    request<Product>("/v1/products", "PUT", { code, name, values, allergens }),
+  deleteProduct: (id: number) => request<void>(`/v1/products/${id}`, "DELETE"),
+  purchases: () => request<Purchase[]>("/v1/purchases"),
+  addPurchase: (data: NewPurchase & { product_id: number }) =>
+    request<Purchase>("/v1/purchases", "POST", data),
+  deletePurchase: (id: number) => request<void>(`/v1/purchases/${id}`, "DELETE"),
+};

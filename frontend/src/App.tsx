@@ -1,23 +1,32 @@
 import { useEffect, useState } from "react";
-import { labelReadingEnabled } from "./label.ts";
+import { Account } from "./Account.tsx";
+import {
+  api,
+  explain,
+  health,
+  type Me,
+  type NewPurchase,
+  type Product,
+  type Purchase,
+} from "./api.ts";
 import { ProductCard } from "./ProductCard.tsx";
-import { type Draft, emptyDraft, loadSaved, remove, storeSaved, upsert } from "./products.ts";
-import { type Goal, type Key, LABELS, type Nutrients, parseLabel, rank, seals } from "./score.ts";
+import { Purchases } from "./Purchases.tsx";
+import {
+  type Draft,
+  emptyDraft,
+  loadSaved,
+  remove,
+  storeSaved,
+  toNutrients,
+  upsert,
+} from "./products.ts";
+import { type Goal, type Key, LABELS, rank, seals } from "./score.ts";
 
 const GOALS: Record<Goal, string> = {
   musculo: "Ganar músculo",
   bajar: "Bajar de peso",
   subir: "Subir de peso",
 };
-
-function toNutrients(draft: Draft): Nutrients {
-  const out: Nutrients = {};
-  for (const [key, text] of Object.entries(draft.values) as [Key, string][]) {
-    const value = parseLabel(key, text);
-    if (value !== undefined) out[key] = value;
-  }
-  return out;
-}
 
 const list = (keys: Key[]) => keys.map((k) => LABELS[k]).join(", ");
 
@@ -63,69 +72,183 @@ function Result({ goal, drafts }: { goal: Goal; drafts: Draft[] }) {
   );
 }
 
+type Tab = "comparar" | "compras" | "cuenta";
+
+const TABS: Record<Tab, string> = { comparar: "Comparar", compras: "Compras", cuenta: "Cuenta" };
+
 export function App() {
+  const [tab, setTab] = useState<Tab>("comparar");
   const [goal, setGoal] = useState<Goal>("musculo");
   const [drafts, setDrafts] = useState([emptyDraft(), emptyDraft()]);
-
-  const [saved, setSaved] = useState(loadSaved);
-  const [labelReading, setLabelReading] = useState(false);
+  const [local, setLocal] = useState(loadSaved);
+  const [server, setServer] = useState({ accounts: false, labelReading: false });
+  const [me, setMe] = useState<Me | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [error, setError] = useState("");
+  const saved = me ? products : local;
 
   useEffect(() => {
-    labelReadingEnabled().then(setLabelReading);
+    health().then((found) => {
+      setServer(found);
+      // Sin sesión responde 401: es normal.
+      if (found.accounts) api.me().then(setMe, () => {});
+    });
   }, []);
 
-  function update(list: Draft[]) {
-    const ok = storeSaved(list);
-    if (ok) setSaved(list);
-    return ok;
+  async function refresh() {
+    const [p, b] = await Promise.all([api.products(), api.purchases()]);
+    setProducts(p);
+    setPurchases(b);
+  }
+
+  async function signedIn(user: Me | null) {
+    setMe(user);
+    setProducts([]);
+    setPurchases([]);
+  }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo cuando cambia la persona.
+  useEffect(() => {
+    if (!me) return;
+    async function load() {
+      // Lo que estaba guardado en el celular pasa a la cuenta.
+      const pending = loadSaved();
+      for (const product of pending) await api.saveProduct(product);
+      if (pending.length > 0 && storeSaved([])) setLocal([]);
+      await refresh();
+    }
+    setError("");
+    load().catch((e) => setError(explain(e)));
+  }, [me?.username]);
+
+  async function save(product: Draft) {
+    if (!me) {
+      const list = upsert(local, product);
+      if (!storeSaved(list)) return "No se pudo guardar.";
+      setLocal(list);
+      return "Guardado en este celular.";
+    }
+    try {
+      await api.saveProduct(product);
+      await refresh();
+      return "Guardado en tu hogar.";
+    } catch (e) {
+      return explain(e, { 401: "Tu sesión venció. Entra de nuevo." });
+    }
+  }
+
+  async function forget(product: Draft) {
+    if (!me || product.id === undefined) {
+      const list = remove(local, product);
+      if (!storeSaved(list)) return "No se pudo borrar.";
+      setLocal(list);
+      return "Borrado de tus productos.";
+    }
+    try {
+      await api.deleteProduct(product.id);
+      await refresh();
+      return "Borrado de tus productos.";
+    } catch (e) {
+      return explain(e, { 409: "Tiene compras registradas; no se puede borrar." });
+    }
+  }
+
+  async function buy(product: Draft, data: NewPurchase) {
+    try {
+      // Guarda primero para que la compra apunte a los datos que se ven en pantalla.
+      const { id } = await api.saveProduct(product);
+      await api.addPurchase({ ...data, product_id: id });
+      await refresh();
+      return "Compra registrada.";
+    } catch (e) {
+      return explain(e, { 401: "Tu sesión venció. Entra de nuevo." });
+    }
   }
 
   return (
     <main>
-      <header>
-        <h1>¿Cuál me conviene?</h1>
-        <p>Compara 2 o 3 productos según tu meta.</p>
-      </header>
-      <fieldset className="goals">
-        <legend>Mi meta</legend>
-        {Object.entries(GOALS).map(([value, text]) => (
-          <label key={value}>
-            <input
-              type="radio"
-              name="meta"
-              className="hidden"
-              checked={goal === value}
-              onChange={() => setGoal(value as Goal)}
-            />
-            {text}
-          </label>
-        ))}
-      </fieldset>
-      {drafts.map((draft, index) => (
-        <ProductCard
-          // biome-ignore lint/suspicious/noArrayIndexKey: las tarjetas solo se agregan al final.
-          key={index}
-          index={index}
-          draft={draft}
-          saved={saved}
-          labelReading={labelReading}
-          onSave={(p) => update(upsert(saved, p))}
-          onRemove={(p) => update(remove(saved, p))}
-          onChange={(patch) =>
-            setDrafts((all) => all.map((d, i) => (i === index ? { ...d, ...patch } : d)))
-          }
-        />
-      ))}
-      {drafts.length < 3 && (
-        <button
-          type="button"
-          className="add"
-          onClick={() => setDrafts((all) => [...all, emptyDraft()])}
-        >
-          + Agregar otro producto
-        </button>
+      {server.accounts && (
+        <nav className="tabs">
+          {Object.entries(TABS).map(([value, text]) => (
+            <button
+              key={value}
+              type="button"
+              aria-current={tab === value ? "page" : undefined}
+              onClick={() => setTab(value as Tab)}
+            >
+              {text}
+            </button>
+          ))}
+        </nav>
       )}
-      <Result goal={goal} drafts={drafts} />
+      {error && <p className="warning">{error}</p>}
+      {tab === "cuenta" && <Account me={me} onChange={signedIn} />}
+      {tab === "compras" &&
+        (me ? (
+          <Purchases
+            products={products}
+            purchases={purchases}
+            onBuy={buy}
+            onDelete={(p) =>
+              api
+                .deletePurchase(p.id)
+                .then(refresh)
+                .catch((e) => setError(explain(e)))
+            }
+          />
+        ) : (
+          <p className="hint">Entra en “Cuenta” para registrar tus compras.</p>
+        ))}
+      {tab === "comparar" && (
+        <>
+          <header>
+            <h1>¿Cuál me conviene?</h1>
+            <p>Compara 2 o 3 productos según tu meta.</p>
+          </header>
+          <fieldset className="goals">
+            <legend>Mi meta</legend>
+            {Object.entries(GOALS).map(([value, text]) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="meta"
+                  className="hidden"
+                  checked={goal === value}
+                  onChange={() => setGoal(value as Goal)}
+                />
+                {text}
+              </label>
+            ))}
+          </fieldset>
+          {drafts.map((draft, index) => (
+            <ProductCard
+              // biome-ignore lint/suspicious/noArrayIndexKey: las tarjetas solo se agregan al final.
+              key={index}
+              index={index}
+              draft={draft}
+              saved={saved}
+              labelReading={server.labelReading}
+              onSave={save}
+              onRemove={forget}
+              onBuy={me ? buy : undefined}
+              onChange={(patch) =>
+                setDrafts((all) => all.map((d, i) => (i === index ? { ...d, ...patch } : d)))
+              }
+            />
+          ))}
+          {drafts.length < 3 && (
+            <button
+              type="button"
+              className="add"
+              onClick={() => setDrafts((all) => [...all, emptyDraft()])}
+            >
+              + Agregar otro producto
+            </button>
+          )}
+          <Result goal={goal} drafts={drafts} />
+        </>
+      )}
       <footer>
         Orientación general, no es consejo médico. Si tienes alergias o una condición de salud, lee
         siempre la etiqueta: la base puede estar incompleta. Datos de{" "}

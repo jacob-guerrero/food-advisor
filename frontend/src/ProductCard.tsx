@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { NewPurchase } from "./api.ts";
+import { BuyForm } from "./BuyForm.tsx";
 import { LiveScanner } from "./LiveScanner.tsx";
 import { readLabel } from "./label.ts";
 import { fetchProduct } from "./off.ts";
@@ -30,8 +32,10 @@ type Props = {
   saved: Draft[];
   labelReading: boolean;
   onChange: (patch: Partial<Draft>) => void;
-  onSave: (product: Draft) => boolean;
-  onRemove: (product: Draft) => void;
+  onSave: (product: Draft) => Promise<string>;
+  onRemove: (product: Draft) => Promise<string>;
+  /** Solo con sesión iniciada. */
+  onBuy?: (product: Draft, data: NewPurchase) => Promise<string>;
 };
 
 type PhotoProps = { text: string; disabled: boolean; className: string; onFile: (f: File) => void };
@@ -57,7 +61,7 @@ function PhotoButton({ text, disabled, className, onFile }: PhotoProps) {
 }
 
 export function ProductCard(props: Props) {
-  const { index, draft, saved, labelReading, onChange, onSave, onRemove } = props;
+  const { index, draft, saved, labelReading, onChange, onSave, onRemove, onBuy } = props;
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -231,27 +235,27 @@ export function ProductCard(props: Props) {
       )}
       {canSave && (
         <div className="row">
-          <button
-            type="button"
-            onClick={() =>
-              setStatus(onSave(draft) ? "Guardado en este celular." : "No se pudo guardar.")
-            }
-          >
+          <button type="button" onClick={async () => setStatus(await onSave(draft))}>
             💾 Guardar
           </button>
           {savedIndex >= 0 && (
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 if (!window.confirm(`¿Borrar "${draft.name}" de tus productos?`)) return;
-                onRemove(draft);
-                setStatus("Borrado de tus productos.");
+                setStatus(await onRemove(saved[savedIndex]));
               }}
             >
               Borrar
             </button>
           )}
         </div>
+      )}
+      {canSave && onBuy && (
+        <details>
+          <summary>🛒 Lo compré</summary>
+          <BuyForm onBuy={(data) => onBuy(draft, data)} />
+        </details>
       )}
     </section>
   );

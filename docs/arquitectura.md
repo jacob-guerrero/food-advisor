@@ -6,7 +6,7 @@
 
 **Datos y puntaje:** Open Food Facts directo desde el navegador; reglas fijas y sellos estimados en `frontend/src/score.ts`. Mis productos se guardan en el celular (localStorage).
 
-**Backend (FastAPI):** solo lee la foto de la tabla nutricional, porque la llave de la API no puede ir en el navegador. Sin base de datos.
+**Backend (FastAPI + Postgres):** monolito modular: `accounts`, `catalog`, `purchases` y `label` (IA). Migraciones con Alembic. Sesión en cookie HttpOnly; contraseñas con scrypt. Cada hogar solo ve sus datos. Sin base de datos la app sigue comparando.
 
 **Modelo de datos:** `Producto { nombre, alergenos[], por 100 g: kcal, proteina, azucar, grasaSat?, fibra?, sodio? (g) }`.
 

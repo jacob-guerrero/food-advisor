@@ -14,7 +14,7 @@ Answer four questions: what did we buy, is it good for *me*, how much do we eat,
 Scan or type 2-3 products, see which suits a goal. Saved products, warning seals, optional label photo.
 **Move on when:** used on 3 real shopping trips.
 
-### 1. My pantry and purchases
+### 1. My pantry and purchases (built)
 - Account per person, a shared household.
 - "I bought this": product, quantity, price (optional), date.
 - History by week; spending and seals per week.
@@ -43,10 +43,9 @@ Scan or type 2-3 products, see which suits a goal. Saved products, warning seals
 | Entity | Main fields |
 |---|---|
 | Household | name |
-| User | household, email, goal, allergies, daily targets |
+| User | household, username, password; goal, allergies and targets come in phase 2 |
 | Product | barcode, name, nutrients per 100 g, grams per package, source (OFF / manual / AI) |
-| Purchase | household, date, store, total |
-| PurchaseItem | purchase, product, packages, price |
+| Purchase | household, buyer, product, packages, total price, date (no store yet) |
 | Consumption | user, item, fraction eaten, date |
 
 ## Before phase 1

@@ -2,6 +2,12 @@
 
 Compara productos según tu meta (ganar músculo, bajar o subir de peso).
 
+La primera vez, crea `.env` con la contraseña de la base de datos:
+
+```bash
+[ -f .env ] || printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" > .env
+```
+
 ```bash
 docker compose up --build
 ```
@@ -9,6 +15,16 @@ Abre http://localhost:8080
 
 Desarrollo: `cd frontend && npm ci && npm run dev`. Pruebas: `npm test`, `npm run lint`, `npm run build`.
 Backend: `cd backend && pip install -r requirements-dev.txt && pytest`.
+
+## Cuentas y compras
+En **Cuenta** se crea un usuario; con el código de invitación otra persona entra al mismo hogar.
+Los datos quedan en el volumen `db-data` (`docker compose down -v` lo **borra**). Respaldo:
+
+```bash
+docker compose exec db pg_dump -U food food > respaldo.sql
+```
+
+No hay recuperación de contraseña todavía.
 
 ## Foto de la tabla nutricional (opcional, se paga)
 Copia `.env.example` a `.env`, llena `ANTHROPIC_API_KEY` y `ACCESS_CODE` y vuelve a correr `docker compose up --build`.
