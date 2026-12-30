@@ -4,6 +4,7 @@ import os
 import secrets
 import time
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -39,10 +40,40 @@ class Password(BaseModel):
     password: str = Field(max_length=128)
 
 
+Allergen = Literal[
+    "gluten",
+    "leche",
+    "huevo",
+    "frutos secos",
+    "maní",
+    "soya",
+    "pescado",
+    "crustáceos",
+    "ajonjolí",
+]
+
+
+class Profile(BaseModel):
+    goal: Literal["musculo", "bajar", "subir"] = "musculo"
+    allergies: list[Allergen] = Field([], max_length=9)
+    weight_kg: float | None = Field(None, ge=30, le=300)
+    height_cm: float | None = Field(None, ge=120, le=230)
+    # Las metas diarias son para adultos.
+    age: int | None = Field(None, ge=18, le=100)
+    sex: Literal["f", "m"] | None = None
+    activity: Literal["baja", "media", "alta"] | None = None
+
+
+class ProfileIn(Profile):
+    # Autorización expresa: son datos sensibles (Ley 1581 de 2012).
+    consent: Literal[True]
+
+
 class Me(BaseModel):
     username: str
     invite_code: str
     members: list[str]
+    profile: Profile | None
 
 
 def scrypt(password: str, salt: bytes) -> bytes:
@@ -99,6 +130,7 @@ def me_of(user: User) -> Me:
         username=user.username,
         invite_code=user.household.invite_code,
         members=sorted(u.username for u in user.household.users),
+        profile=user.profile,
     )
 
 
@@ -157,6 +189,22 @@ def logout(
 @router.get("/me")
 def me(user: User = Depends(current_user)) -> Me:
     return me_of(user)
+
+
+@router.put("/me/profile")
+def save_profile(
+    data: ProfileIn, user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> Me:
+    consent = datetime.now(UTC).isoformat()
+    user.profile = {**data.model_dump(exclude={"consent"}), "consent_at": consent}
+    db.commit()
+    return me_of(user)
+
+
+@router.delete("/me/profile", status_code=204)
+def delete_profile(user: User = Depends(current_user), db: Session = Depends(get_db)) -> None:
+    user.profile = None
+    db.commit()
 
 
 @router.delete("/me", status_code=204)

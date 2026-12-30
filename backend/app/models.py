@@ -20,6 +20,8 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(30), unique=True)
     password_hash: Mapped[str] = mapped_column(String(200))
     consent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Meta, alergias y medidas. Datos sensibles: solo los ve la propia persona.
+    profile: Mapped[dict | None] = mapped_column(JSON)
     household: Mapped[Household] = relationship(back_populates="users")
 
 
@@ -41,6 +43,7 @@ class Product(Base):
     # Texto tal como se escribe en la etiqueta; el navegador lo interpreta.
     values: Mapped[dict] = mapped_column(JSON)
     allergens: Mapped[list] = mapped_column(JSON)
+    category: Mapped[str] = mapped_column(String(20), server_default="")
 
 
 class Purchase(Base):

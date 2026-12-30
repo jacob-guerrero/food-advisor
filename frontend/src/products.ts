@@ -7,6 +7,7 @@ export type Draft = {
   name: string;
   values: Partial<Record<Key, string>>;
   allergens: string[];
+  category?: string;
 };
 
 export const emptyDraft = (): Draft => ({ code: "", name: "", values: {}, allergens: [] });

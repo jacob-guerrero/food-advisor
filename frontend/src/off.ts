@@ -1,6 +1,6 @@
 import { clean, type Nutrients } from "./score.ts";
 
-const ALLERGENS: Record<string, string> = {
+const ALLERGEN_TAGS: Record<string, string> = {
   "en:gluten": "gluten",
   "en:milk": "leche",
   "en:eggs": "huevo",
@@ -12,12 +12,24 @@ const ALLERGENS: Record<string, string> = {
   "en:sesame-seeds": "ajonjolí",
 };
 
-export type Found = { name: string; nutrients: Nutrients; allergens: string[] };
+// El primero que coincida gana.
+const CATEGORY_TAGS: [string, string][] = [
+  ["en:breads", "pan"],
+  ["en:breakfast-cereals", "cereal"],
+  ["en:dairies", "lacteo"],
+  ["en:beverages", "bebida"],
+  ["en:snacks", "snack"],
+  ["en:meats", "carne"],
+];
+
+const allergen = (tag: string) => ALLERGEN_TAGS[tag] ?? tag.replace(/^\w+:/, "");
+
+export type Found = { name: string; nutrients: Nutrients; allergens: string[]; category: string };
 
 /** Devuelve null si el producto no está en Open Food Facts. */
 export async function fetchProduct(code: string): Promise<Found | null> {
   if (!/^\d{8,14}$/.test(code)) throw new Error("El código debe tener entre 8 y 14 números.");
-  const url = `https://world.openfoodfacts.org/api/v2/product/${code}?fields=product_name,product_name_es,brands,nutriments,allergens_tags`;
+  const url = `https://world.openfoodfacts.org/api/v2/product/${code}?fields=product_name,product_name_es,brands,nutriments,allergens_tags,traces_tags,categories_tags`;
   const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error("Open Food Facts no respondió. Intenta de nuevo.");
@@ -37,8 +49,10 @@ export async function fetchProduct(code: string): Promise<Found | null> {
       fibra: clean("fibra", n.fiber_100g),
       sodio: clean("sodio", n.sodium_100g),
     },
-    allergens: (product.allergens_tags ?? []).map(
-      (t: string) => ALLERGENS[t] ?? t.replace(/^\w+:/, ""),
-    ),
+    allergens: [
+      ...(product.allergens_tags ?? []).map(allergen),
+      ...(product.traces_tags ?? []).map((t: string) => `${allergen(t)} (trazas)`),
+    ],
+    category: CATEGORY_TAGS.find(([tag]) => product.categories_tags?.includes(tag))?.[1] ?? "",
   };
 }

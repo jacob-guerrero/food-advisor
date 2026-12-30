@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { NewPurchase, Product, Purchase } from "./api.ts";
 import { BuyForm } from "./BuyForm.tsx";
 import { toNutrients } from "./products.ts";
-import { seals } from "./score.ts";
+import { type Goal, seals } from "./score.ts";
+import { VerdictNote } from "./VerdictNote.tsx";
 import { byWeek } from "./weeks.ts";
 
 const pesos = new Intl.NumberFormat("es-CO", {
@@ -15,13 +16,16 @@ const day = (date: string) =>
   new Date(`${date}T00:00`).toLocaleDateString("es-CO", { day: "numeric", month: "short" });
 
 type Props = {
+  goal: Goal;
+  allergies: string[];
   products: Product[];
   purchases: Purchase[];
   onBuy: (product: Product, data: NewPurchase) => Promise<string>;
   onDelete: (purchase: Purchase) => void;
 };
 
-export function Purchases({ products, purchases, onBuy, onDelete }: Props) {
+export function Purchases(props: Props) {
+  const { products, purchases, goal, allergies, onBuy, onDelete } = props;
   const [chosen, setChosen] = useState(0);
   const product = products.find((p) => p.id === chosen);
   const weeks = byWeek(purchases.map((p) => ({ ...p, seals: seals(toNutrients(p.product)) })));
@@ -77,6 +81,13 @@ export function Purchases({ products, purchases, onBuy, onDelete }: Props) {
                     {item.price_cop !== null && ` · ${pesos.format(item.price_cop)}`}
                     {item.buyer && ` · ${item.buyer}`}
                   </small>
+                  <VerdictNote
+                    short
+                    product={toNutrients(item.product)}
+                    draft={item.product}
+                    goal={goal}
+                    allergies={allergies}
+                  />
                 </span>
                 <button
                   type="button"

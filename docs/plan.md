@@ -21,7 +21,7 @@ Scan or type 2-3 products, see which suits a goal. Saved products, warning seals
 - Needs: Postgres, FastAPI, login. Saved products move from the phone to the server.
 **Move on when:** 3 weeks of purchases are recorded without giving up.
 
-### 2. What is good for me
+### 2. What is good for me (built)
 - Profile: goal, allergies; optionally weight, height, age and activity for daily targets.
 - Each product is marked fine / in moderation / avoid, with the reason.
 - "Better alternative" among products we already know.
@@ -43,8 +43,8 @@ Scan or type 2-3 products, see which suits a goal. Saved products, warning seals
 | Entity | Main fields |
 |---|---|
 | Household | name |
-| User | household, username, password; goal, allergies and targets come in phase 2 |
-| Product | barcode, name, nutrients per 100 g, grams per package, source (OFF / manual / AI) |
+| User | household, username, password, private profile (goal, allergies, measures) |
+| Product | barcode, name, type, allergens, nutrients per 100 g, grams per package, source (OFF / manual / AI) |
 | Purchase | household, buyer, product, packages, total price, date (no store yet) |
 | Consumption | user, item, fraction eaten, date |
 

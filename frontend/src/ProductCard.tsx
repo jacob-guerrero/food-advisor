@@ -4,8 +4,11 @@ import { BuyForm } from "./BuyForm.tsx";
 import { LiveScanner } from "./LiveScanner.tsx";
 import { readLabel } from "./label.ts";
 import { fetchProduct } from "./off.ts";
-import type { Draft } from "./products.ts";
-import { type Key, LABELS, parseLabel } from "./score.ts";
+import { type Draft, toNutrients } from "./products.ts";
+import { ALLERGENS, CATEGORIES, type Profile } from "./profile.ts";
+import { type Goal, type Key, LABELS, parseLabel } from "./score.ts";
+import { VerdictNote } from "./VerdictNote.tsx";
+import { betterThan } from "./verdict.ts";
 
 const UNITS: Record<Key, string> = {
   kcal: "kcal",
@@ -31,6 +34,8 @@ type Props = {
   draft: Draft;
   saved: Draft[];
   labelReading: boolean;
+  goal: Goal;
+  profile: Profile | null;
   onChange: (patch: Partial<Draft>) => void;
   onSave: (product: Draft) => Promise<string>;
   onRemove: (product: Draft) => Promise<string>;
@@ -62,12 +67,16 @@ function PhotoButton({ text, disabled, className, onFile }: PhotoProps) {
 
 export function ProductCard(props: Props) {
   const { index, draft, saved, labelReading, onChange, onSave, onRemove, onBuy } = props;
+  const { goal, profile } = props;
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [live, setLive] = useState(false);
   const savedIndex = saved.findIndex((p) => p.name === draft.name && p.code === draft.code);
-  const canSave = draft.name.trim() !== "" && Object.values(draft.values).some(Boolean);
+  const hasData = Object.values(draft.values).some(Boolean);
+  const canSave = draft.name.trim() !== "" && hasData;
+  const allergies = profile?.allergies ?? [];
+  const better = hasData ? betterThan(draft, saved, goal, allergies) : null;
 
   async function search(code: string) {
     const mine = saved.find((p) => p.code === code);
@@ -81,7 +90,7 @@ export function ProductCard(props: Props) {
     try {
       const found = await fetchProduct(code);
       if (!found) {
-        onChange({ code, name: "", values: {}, allergens: [] });
+        onChange({ code, name: "", values: {}, allergens: [], category: "" });
         setOpen(true);
         setStatus("No está en la base. Copia los datos de la etiqueta y guárdalo.");
         return;
@@ -90,7 +99,8 @@ export function ProductCard(props: Props) {
       for (const [key, value] of Object.entries(found.nutrients) as [Key, number?][]) {
         if (value !== undefined) values[key] = show(key === "sodio" ? value * 1000 : value);
       }
-      onChange({ code, name: found.name, values, allergens: found.allergens });
+      const { name, allergens, category } = found;
+      onChange({ code, name, values, allergens, category });
       setStatus("Encontrado. Revisa que coincida con la etiqueta.");
     } catch (error) {
       setStatus(message(error, "Sin conexión. Intenta de nuevo o escribe los datos."));
@@ -143,13 +153,24 @@ export function ProductCard(props: Props) {
         <span className="badge">{index + 1}</span>
         {draft.name || `Producto ${index + 1}`}
       </h2>
+      {hasData && (
+        <>
+          <VerdictNote
+            product={toNutrients(draft)}
+            draft={draft}
+            goal={goal}
+            allergies={allergies}
+          />
+          {better && <p className="hint">💡 Mejor opción que ya conoces: {better.name}</p>}
+        </>
+      )}
       {saved.length > 0 && (
         <select
           aria-label={`Usar un producto guardado como producto ${index + 1}`}
           value={savedIndex}
           onChange={(e) => {
             const product = saved[Number(e.target.value)];
-            if (product) onChange(product);
+            if (product) onChange({ category: "", ...product });
             setStatus("");
           }}
         >
@@ -212,6 +233,38 @@ export function ProductCard(props: Props) {
           Nombre
           <input value={draft.name} onChange={(e) => onChange({ name: e.target.value })} />
         </label>
+        <label>
+          Tipo de producto
+          <select
+            value={draft.category ?? ""}
+            onChange={(e) => onChange({ category: e.target.value })}
+          >
+            {Object.entries(CATEGORIES).map(([value, text]) => (
+              <option key={value} value={value}>
+                {text}
+              </option>
+            ))}
+          </select>
+        </label>
+        <fieldset className="checks">
+          <legend>Alérgenos que dice la etiqueta</legend>
+          {ALLERGENS.map((a) => (
+            <label key={a} className="check">
+              <input
+                type="checkbox"
+                checked={draft.allergens.includes(a)}
+                onChange={(e) =>
+                  onChange({
+                    allergens: e.target.checked
+                      ? [...draft.allergens, a]
+                      : draft.allergens.filter((x) => x !== a),
+                  })
+                }
+              />
+              {a}
+            </label>
+          ))}
+        </fieldset>
         <p className="hint">Valores por 100 g o 100 ml</p>
         <div className="grid">
           {(Object.keys(UNITS) as Key[]).map((key) => {

@@ -1,9 +1,15 @@
 import { type FormEvent, useState } from "react";
 import { api, explain, type Me } from "./api.ts";
+import { ProfileForm } from "./ProfileForm.tsx";
 
-type Props = { me: Me | null; onChange: (me: Me | null) => void };
+type Props = {
+  me: Me | null;
+  /** Entrar o salir. */
+  onChange: (me: Me | null) => void;
+  onProfile: (me: Me) => void;
+};
 
-export function Account({ me, onChange }: Props) {
+export function Account({ me, onChange, onProfile }: Props) {
   const [creating, setCreating] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -42,52 +48,63 @@ export function Account({ me, onChange }: Props) {
 
   if (me) {
     return (
-      <section className="card">
-        <h2>Hola, {me.username}</h2>
-        <p>En tu hogar: {me.members.join(", ")}</p>
-        <p>
-          Para que alguien se una, comparte este código: <strong>{me.invite_code}</strong>
-        </p>
-        <button
-          type="button"
-          onClick={() =>
-            run(async () => {
-              await api.logout();
-              onChange(null);
-            })
-          }
-        >
-          Cerrar sesión
-        </button>
-        <details>
-          <summary>Borrar mi cuenta</summary>
-          <p className="hint">
-            Se borran tu usuario y contraseña. Si eres la única persona del hogar, también los
-            productos y las compras. No se puede deshacer.
+      <>
+        <ProfileForm
+          key={me.username}
+          profile={me.profile}
+          onSaved={(p) => onProfile({ ...me, profile: p })}
+        />
+        <section className="card">
+          <h2>Hola, {me.username}</h2>
+          <p>En tu hogar: {me.members.join(", ")}</p>
+          <p>
+            Para que alguien se una, comparte este código: <strong>{me.invite_code}</strong>
           </p>
-          <label>
-            Contraseña
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </label>
           <button
             type="button"
-            disabled={!password}
             onClick={() =>
-              run(
-                async () => {
-                  await api.deleteAccount(password);
-                  setPassword("");
-                  onChange(null);
-                },
-                { 403: "Contraseña incorrecta." },
-              )
+              run(async () => {
+                await api.logout();
+                onChange(null);
+              })
             }
           >
-            Borrar definitivamente
+            Cerrar sesión
           </button>
-        </details>
-        <p role="status">{status}</p>
-      </section>
+          <details>
+            <summary>Borrar mi cuenta</summary>
+            <p className="hint">
+              Se borran tu usuario y contraseña. Si eres la única persona del hogar, también los
+              productos y las compras. No se puede deshacer.
+            </p>
+            <label>
+              Contraseña
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              disabled={!password}
+              onClick={() =>
+                run(
+                  async () => {
+                    await api.deleteAccount(password);
+                    setPassword("");
+                    onChange(null);
+                  },
+                  { 403: "Contraseña incorrecta." },
+                )
+              }
+            >
+              Borrar definitivamente
+            </button>
+          </details>
+          <p role="status">{status}</p>
+        </section>
+      </>
     );
   }
 

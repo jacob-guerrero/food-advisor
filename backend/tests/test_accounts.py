@@ -116,3 +116,18 @@ def test_deleting_the_last_account_erases_the_household(app):
     body = {"username": "leo", "password": PASSWORD, "consent": True}
     body["invite_code"] = me["invite_code"]
     assert TestClient(app).post("/api/v1/auth/register", json=body).status_code == 404
+
+
+def test_profile_is_private_and_needs_consent(app):
+    ana, me = register(app, "ana")
+    beto, _ = register(app, "beto", me["invite_code"])
+    profile = {"goal": "bajar", "allergies": ["maní"], "weight_kg": 60}
+
+    assert ana.put("/api/v1/me/profile", json=profile).status_code == 422
+    saved = ana.put("/api/v1/me/profile", json={**profile, "consent": True}).json()
+    assert saved["profile"]["allergies"] == ["maní"]
+    assert beto.get("/api/v1/me").json()["profile"] is None
+    child = {**profile, "consent": True, "age": 12}
+    assert ana.put("/api/v1/me/profile", json=child).status_code == 422
+    assert ana.delete("/api/v1/me/profile").status_code == 204
+    assert ana.get("/api/v1/me").json()["profile"] is None

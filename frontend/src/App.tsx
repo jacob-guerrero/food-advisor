@@ -20,21 +20,34 @@ import {
   toNutrients,
   upsert,
 } from "./products.ts";
+import { GOALS, type Profile } from "./profile.ts";
 import { type Goal, type Key, LABELS, rank, seals } from "./score.ts";
-
-const GOALS: Record<Goal, string> = {
-  musculo: "Ganar músculo",
-  bajar: "Bajar de peso",
-  subir: "Subir de peso",
-};
+import { allergyHits } from "./verdict.ts";
 
 const list = (keys: Key[]) => keys.map((k) => LABELS[k]).join(", ");
 
-function Result({ goal, drafts }: { goal: Goal; drafts: Draft[] }) {
-  const filled = drafts
+type ResultProps = { goal: Goal; drafts: Draft[]; profile: Profile | null };
+
+function Result({ goal, drafts, profile }: ResultProps) {
+  const allergies = profile?.allergies ?? [];
+  const all = drafts
     .map((d, i) => ({ name: d.name || `Producto ${i + 1}`, draft: d }))
     .filter((p) => Object.values(p.draft.values).some(Boolean));
-  if (filled.length < 2) return <p className="hint">Agrega al menos 2 productos para comparar.</p>;
+  // Nunca se recomienda algo con un alérgeno de la persona.
+  const unsafe = all.filter((p) => allergyHits(p.draft, allergies).length > 0);
+  const filled = all.filter((p) => !unsafe.includes(p));
+  const excluded = unsafe.map((p) => (
+    <p key={p.name} className="warning">
+      ⛔ {p.name}: contiene {allergyHits(p.draft, allergies).join(", ")}. No lo comparé.
+    </p>
+  ));
+  if (filled.length < 2)
+    return (
+      <>
+        {excluded}
+        <p className="hint">Agrega al menos 2 productos para comparar.</p>
+      </>
+    );
 
   let ranking: ReturnType<typeof rank>;
   try {
@@ -48,6 +61,7 @@ function Result({ goal, drafts }: { goal: Goal; drafts: Draft[] }) {
   const { order, pros, cons, tie, ignored } = ranking;
   return (
     <section className="result" aria-live="polite">
+      {excluded}
       <h2>{tie ? "Están muy parejos" : `Te conviene: ${filled[order[0]].name}`}</h2>
       {!tie && pros.length > 0 && <p>✅ Mejor en: {list(pros)}.</p>}
       {!tie && cons.length > 0 && <p>➖ Peor en: {list(cons)}.</p>}
@@ -92,7 +106,14 @@ export function App() {
     health().then((found) => {
       setServer(found);
       // Sin sesión responde 401: es normal.
-      if (found.accounts) api.me().then(setMe, () => {});
+      if (found.accounts)
+        api.me().then(
+          (user) => {
+            setMe(user);
+            if (user.profile) setGoal(user.profile.goal);
+          },
+          () => {},
+        );
     });
   }, []);
 
@@ -102,8 +123,9 @@ export function App() {
     setPurchases(b);
   }
 
-  async function signedIn(user: Me | null) {
+  function signedIn(user: Me | null) {
     setMe(user);
+    if (user?.profile) setGoal(user.profile.goal);
     setProducts([]);
     setPurchases([]);
   }
@@ -183,10 +205,21 @@ export function App() {
         </nav>
       )}
       {error && <p className="warning">{error}</p>}
-      {tab === "cuenta" && <Account me={me} onChange={signedIn} />}
+      {tab === "cuenta" && (
+        <Account
+          me={me}
+          onChange={signedIn}
+          onProfile={(user) => {
+            setMe(user);
+            if (user.profile) setGoal(user.profile.goal);
+          }}
+        />
+      )}
       {tab === "compras" &&
         (me ? (
           <Purchases
+            goal={goal}
+            allergies={me.profile?.allergies ?? []}
             products={products}
             purchases={purchases}
             onBuy={buy}
@@ -229,6 +262,8 @@ export function App() {
               draft={draft}
               saved={saved}
               labelReading={server.labelReading}
+              goal={goal}
+              profile={me?.profile ?? null}
               onSave={save}
               onRemove={forget}
               onBuy={me ? buy : undefined}
@@ -246,7 +281,7 @@ export function App() {
               + Agregar otro producto
             </button>
           )}
-          <Result goal={goal} drafts={drafts} />
+          <Result goal={goal} drafts={drafts} profile={me?.profile ?? null} />
         </>
       )}
       <footer>

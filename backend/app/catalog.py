@@ -13,6 +13,7 @@ router = APIRouter(prefix="/api/v1/products")
 
 Nutrient = Literal["kcal", "proteina", "azucar", "azucarAnadido", "grasaSat", "fibra", "sodio"]
 Short = Annotated[str, StringConstraints(max_length=40)]
+Category = Literal["", "pan", "lacteo", "cereal", "bebida", "snack", "carne", "otro"]
 
 
 class ProductIn(BaseModel):
@@ -20,6 +21,7 @@ class ProductIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     values: dict[Nutrient, Annotated[str, StringConstraints(max_length=10)]]
     allergens: list[Short] = Field([], max_length=30)
+    category: Category = ""
 
 
 class ProductOut(ProductIn):

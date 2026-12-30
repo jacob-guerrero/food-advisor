@@ -1,8 +1,14 @@
 import type { Draft } from "./products.ts";
+import type { Profile } from "./profile.ts";
 
 const BASE = `${import.meta.env.BASE_URL}api`;
 
-export type Me = { username: string; invite_code: string; members: string[] };
+export type Me = {
+  username: string;
+  invite_code: string;
+  members: string[];
+  profile: Profile | null;
+};
 export type Product = Draft & { id: number };
 export type Purchase = {
   id: number;
@@ -61,8 +67,10 @@ export const api = {
   logout: () => request<void>("/v1/auth/logout", "POST"),
   deleteAccount: (password: string) => request<void>("/v1/me", "DELETE", { password }),
   products: () => request<Product[]>("/v1/products"),
-  saveProduct: ({ code, name, values, allergens }: Draft) =>
-    request<Product>("/v1/products", "PUT", { code, name, values, allergens }),
+  saveProduct: ({ code, name, values, allergens, category }: Draft) =>
+    request<Product>("/v1/products", "PUT", { code, name, values, allergens, category }),
+  saveProfile: (data: Profile) => request<Me>("/v1/me/profile", "PUT", { ...data, consent: true }),
+  deleteProfile: () => request<void>("/v1/me/profile", "DELETE"),
   deleteProduct: (id: number) => request<void>(`/v1/products/${id}`, "DELETE"),
   purchases: () => request<Purchase[]>("/v1/purchases"),
   addPurchase: (data: NewPurchase & { product_id: number }) =>
