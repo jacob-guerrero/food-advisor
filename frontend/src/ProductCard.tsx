@@ -3,7 +3,7 @@ import type { NewPurchase } from "./api.ts";
 import { BuyForm } from "./BuyForm.tsx";
 import { LiveScanner } from "./LiveScanner.tsx";
 import { readLabel } from "./label.ts";
-import { fetchProduct } from "./off.ts";
+import { fetchProduct, parseGrams } from "./off.ts";
 import { type Draft, toNutrients } from "./products.ts";
 import { ALLERGENS, CATEGORIES, type Profile } from "./profile.ts";
 import { type Goal, type Key, LABELS, parseLabel } from "./score.ts";
@@ -90,7 +90,7 @@ export function ProductCard(props: Props) {
     try {
       const found = await fetchProduct(code);
       if (!found) {
-        onChange({ code, name: "", values: {}, allergens: [], category: "" });
+        onChange({ code, name: "", values: {}, allergens: [], category: "", grams: null });
         setOpen(true);
         setStatus("No está en la base. Copia los datos de la etiqueta y guárdalo.");
         return;
@@ -99,8 +99,8 @@ export function ProductCard(props: Props) {
       for (const [key, value] of Object.entries(found.nutrients) as [Key, number?][]) {
         if (value !== undefined) values[key] = show(key === "sodio" ? value * 1000 : value);
       }
-      const { name, allergens, category } = found;
-      onChange({ code, name, values, allergens, category });
+      const { name, allergens, category, grams } = found;
+      onChange({ code, name, values, allergens, category, grams });
       setStatus("Encontrado. Revisa que coincida con la etiqueta.");
     } catch (error) {
       setStatus(message(error, "Sin conexión. Intenta de nuevo o escribe los datos."));
@@ -170,7 +170,7 @@ export function ProductCard(props: Props) {
           value={savedIndex}
           onChange={(e) => {
             const product = saved[Number(e.target.value)];
-            if (product) onChange({ category: "", ...product });
+            if (product) onChange({ category: "", grams: null, ...product });
             setStatus("");
           }}
         >
@@ -245,6 +245,16 @@ export function ProductCard(props: Props) {
               </option>
             ))}
           </select>
+        </label>
+        <label>
+          Peso del paquete (g o ml)
+          <input
+            type="number"
+            min="1"
+            max="20000"
+            value={draft.grams ?? ""}
+            onChange={(e) => onChange({ grams: parseGrams(e.target.value) })}
+          />
         </label>
         <fieldset className="checks">
           <legend>Alérgenos que dice la etiqueta</legend>

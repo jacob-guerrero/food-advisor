@@ -8,6 +8,8 @@ export type Draft = {
   values: Partial<Record<Key, string>>;
   allergens: string[];
   category?: string;
+  /** Gramos o ml por paquete. */
+  grams?: number | null;
 };
 
 export const emptyDraft = (): Draft => ({ code: "", name: "", values: {}, allergens: [] });

@@ -386,3 +386,31 @@ select {
   min-height: 1.3rem;
   flex: none;
 }
+.tabs {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+}
+.tabs button {
+  padding: 0.6rem 0.2rem;
+  font-size: 0.9rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.actions button {
+  flex: 1 0 auto;
+  font-size: 0.9rem;
+  padding: 0.5rem 0.7rem;
+}
+.list li.pantry {
+  display: grid;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.75rem;
+}
+progress {
+  width: 100%;
+  accent-color: var(--accent);
+}

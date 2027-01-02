@@ -26,7 +26,7 @@ Scan or type 2-3 products, see which suits a goal. Saved products, warning seals
 - Each product is marked fine / in moderation / avoid, with the reason.
 - "Better alternative" among products we already know.
 
-### 3. How much we consume
+### 3. How much we consume (built)
 - "Ate it" / "half" / "finished" on pantry items, per person. No weighing required.
 - Weekly view: calories, protein, sugar, sodium against targets; waste (thrown away).
 
@@ -44,9 +44,9 @@ Scan or type 2-3 products, see which suits a goal. Saved products, warning seals
 |---|---|
 | Household | name |
 | User | household, username, password, private profile (goal, allergies, measures) |
-| Product | barcode, name, type, allergens, nutrients per 100 g, grams per package, source (OFF / manual / AI) |
+| Product | barcode, name, type, grams per package, allergens, nutrients per 100 g, grams per package, source (OFF / manual / AI) |
 | Purchase | household, buyer, product, packages, total price, date (no store yet) |
-| Consumption | user, item, fraction eaten, date |
+| Consumption | user, purchase, packages eaten or thrown away, date |
 
 ## Before phase 1
 - **Hosting with a database.** Free tiers pause or expire and change often: compare them when we get there.

@@ -44,6 +44,8 @@ class Product(Base):
     values: Mapped[dict] = mapped_column(JSON)
     allergens: Mapped[list] = mapped_column(JSON)
     category: Mapped[str] = mapped_column(String(20), server_default="")
+    # Gramos o ml por paquete, para saber cuánto se comió.
+    grams: Mapped[int | None]
 
 
 class Purchase(Base):
@@ -59,3 +61,20 @@ class Purchase(Base):
     bought_on: Mapped[date]
     product: Mapped[Product] = relationship()
     user: Mapped[User | None] = relationship()
+
+
+class Consumption(Base):
+    __tablename__ = "consumptions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    household_id: Mapped[int] = mapped_column(
+        ForeignKey("households.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    purchase_id: Mapped[int] = mapped_column(
+        ForeignKey("purchases.id", ondelete="CASCADE"), index=True
+    )
+    # En paquetes: 0.5 es medio paquete.
+    packages: Mapped[float]
+    wasted: Mapped[bool]
+    eaten_on: Mapped[date]
+    purchase: Mapped[Purchase] = relationship()

@@ -10,7 +10,7 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 
-from app import accounts, catalog, db, purchases
+from app import accounts, catalog, consumption, db, purchases
 from app.label import Label, UnreadableLabel, read_label
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -20,7 +20,7 @@ log = logging.getLogger("food-advisor")
 app = FastAPI(title="food-advisor")
 # Sin base de datos la app sigue comparando; solo no hay cuentas.
 if db.engine is not None:
-    for module in (accounts, catalog, purchases):
+    for module in (accounts, catalog, purchases, consumption):
         app.include_router(module.router)
 
 # shortcut: límite global en memoria; con varios usuarios o procesos, usar uno por persona.

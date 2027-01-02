@@ -2,13 +2,17 @@ import { useEffect, useState } from "react";
 import { Account } from "./Account.tsx";
 import {
   api,
+  type Consumption,
   explain,
   health,
   type Me,
+  type NewConsumption,
   type NewPurchase,
+  type PantryItem,
   type Product,
   type Purchase,
 } from "./api.ts";
+import { ConsumptionTab } from "./ConsumptionTab.tsx";
 import { ProductCard } from "./ProductCard.tsx";
 import { Purchases } from "./Purchases.tsx";
 import {
@@ -86,9 +90,14 @@ function Result({ goal, drafts, profile }: ResultProps) {
   );
 }
 
-type Tab = "comparar" | "compras" | "cuenta";
+type Tab = "comparar" | "compras" | "consumo" | "cuenta";
 
-const TABS: Record<Tab, string> = { comparar: "Comparar", compras: "Compras", cuenta: "Cuenta" };
+const TABS: Record<Tab, string> = {
+  comparar: "Comparar",
+  compras: "Compras",
+  consumo: "Consumo",
+  cuenta: "Cuenta",
+};
 
 export function App() {
   const [tab, setTab] = useState<Tab>("comparar");
@@ -99,6 +108,8 @@ export function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [pantry, setPantry] = useState<PantryItem[]>([]);
+  const [eaten, setEaten] = useState<Consumption[]>([]);
   const [error, setError] = useState("");
   const saved = me ? products : local;
 
@@ -118,9 +129,16 @@ export function App() {
   }, []);
 
   async function refresh() {
-    const [p, b] = await Promise.all([api.products(), api.purchases()]);
+    const [p, b, have, ate] = await Promise.all([
+      api.products(),
+      api.purchases(),
+      api.pantry(),
+      api.consumption(),
+    ]);
     setProducts(p);
     setPurchases(b);
+    setPantry(have);
+    setEaten(ate);
   }
 
   function signedIn(user: Me | null) {
@@ -128,6 +146,8 @@ export function App() {
     if (user?.profile) setGoal(user.profile.goal);
     setProducts([]);
     setPurchases([]);
+    setPantry([]);
+    setEaten([]);
   }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: solo cuando cambia la persona.
@@ -188,6 +208,18 @@ export function App() {
     }
   }
 
+  /** Cambios desde una lista: recarga y muestra el error arriba. */
+  async function change(action: () => Promise<unknown>, byStatus: Record<number, string> = {}) {
+    setError("");
+    try {
+      await action();
+    } catch (e) {
+      setError(explain(e, { 401: "Tu sesión venció. Entra de nuevo.", ...byStatus }));
+    }
+    // También tras un error: otra persona del hogar pudo cambiar la despensa.
+    await refresh().catch(() => {});
+  }
+
   return (
     <main>
       {server.accounts && (
@@ -223,15 +255,25 @@ export function App() {
             products={products}
             purchases={purchases}
             onBuy={buy}
-            onDelete={(p) =>
-              api
-                .deletePurchase(p.id)
-                .then(refresh)
-                .catch((e) => setError(explain(e)))
-            }
+            onDelete={(p) => change(() => api.deletePurchase(p.id))}
           />
         ) : (
           <p className="hint">Entra en “Cuenta” para registrar tus compras.</p>
+        ))}
+      {tab === "consumo" &&
+        (me ? (
+          <ConsumptionTab
+            profile={me.profile}
+            pantry={pantry}
+            entries={eaten}
+            onAdd={(data: NewConsumption) =>
+              change(() => api.addConsumption(data), { 409: "Ya no quedaba nada de eso." })
+            }
+            onUndo={(id) => change(() => api.deleteConsumption(id))}
+            onGrams={(product, grams) => change(() => api.saveProduct({ ...product, grams }))}
+          />
+        ) : (
+          <p className="hint">Entra en “Cuenta” para anotar lo que comes.</p>
         ))}
       {tab === "comparar" && (
         <>

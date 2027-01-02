@@ -1,7 +1,8 @@
 from datetime import date, timedelta
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
@@ -16,19 +17,21 @@ WEEKS = 12
 router = APIRouter(prefix="/api/v1/purchases")
 
 
+def not_in_the_future(value: date) -> date:
+    # Un día de margen por la diferencia horaria entre el celular y el servidor.
+    if value > date.today() + timedelta(days=1):
+        raise ValueError("date in the future")
+    return value
+
+
+PastDate = Annotated[date, AfterValidator(not_in_the_future)]
+
+
 class PurchaseIn(BaseModel):
     product_id: int
     quantity: int = Field(ge=1, le=100)
     price_cop: int | None = Field(None, ge=0, le=100_000_000)
-    bought_on: date
-
-    @field_validator("bought_on")
-    @classmethod
-    def not_in_the_future(cls, value: date) -> date:
-        # Un día de margen por la diferencia horaria entre el celular y el servidor.
-        if value > date.today() + timedelta(days=1):
-            raise ValueError("date in the future")
-        return value
+    bought_on: PastDate
 
 
 class PurchaseOut(BaseModel):

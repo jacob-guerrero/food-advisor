@@ -22,6 +22,7 @@ class ProductIn(BaseModel):
     values: dict[Nutrient, Annotated[str, StringConstraints(max_length=10)]]
     allergens: list[Short] = Field([], max_length=30)
     category: Category = ""
+    grams: int | None = Field(None, ge=1, le=20000)
 
 
 class ProductOut(ProductIn):

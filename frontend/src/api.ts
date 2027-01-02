@@ -18,6 +18,22 @@ export type Purchase = {
   buyer: string | null;
   product: Product;
 };
+export type PantryItem = Purchase & { remaining: number };
+export type Consumption = {
+  id: number;
+  packages: number;
+  wasted: boolean;
+  eaten_on: string;
+  purchase: Purchase;
+};
+export type NewConsumption = {
+  purchase_id: number;
+  /** Paquetes; null es todo lo que quedaba. */
+  amount: number | null;
+  wasted: boolean;
+  eaten_on: string;
+};
+
 export type NewPurchase = { quantity: number; price_cop: number | null; bought_on: string };
 
 export class ApiError extends Error {
@@ -67,12 +83,16 @@ export const api = {
   logout: () => request<void>("/v1/auth/logout", "POST"),
   deleteAccount: (password: string) => request<void>("/v1/me", "DELETE", { password }),
   products: () => request<Product[]>("/v1/products"),
-  saveProduct: ({ code, name, values, allergens, category }: Draft) =>
-    request<Product>("/v1/products", "PUT", { code, name, values, allergens, category }),
+  saveProduct: ({ code, name, values, allergens, category, grams }: Draft) =>
+    request<Product>("/v1/products", "PUT", { code, name, values, allergens, category, grams }),
   saveProfile: (data: Profile) => request<Me>("/v1/me/profile", "PUT", { ...data, consent: true }),
   deleteProfile: () => request<void>("/v1/me/profile", "DELETE"),
   deleteProduct: (id: number) => request<void>(`/v1/products/${id}`, "DELETE"),
   purchases: () => request<Purchase[]>("/v1/purchases"),
+  pantry: () => request<PantryItem[]>("/v1/pantry"),
+  consumption: () => request<Consumption[]>("/v1/consumption"),
+  addConsumption: (data: NewConsumption) => request<Consumption>("/v1/consumption", "POST", data),
+  deleteConsumption: (id: number) => request<void>(`/v1/consumption/${id}`, "DELETE"),
   addPurchase: (data: NewPurchase & { product_id: number }) =>
     request<Purchase>("/v1/purchases", "POST", data),
   deletePurchase: (id: number) => request<void>(`/v1/purchases/${id}`, "DELETE"),

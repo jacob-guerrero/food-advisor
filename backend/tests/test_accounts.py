@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app import accounts, catalog, purchases
+from app import accounts, catalog, consumption, purchases
 from app.db import Base, get_db, make_engine
 
 PASSWORD = "clave-de-prueba"
@@ -21,7 +21,7 @@ def app():
     )
     Base.metadata.create_all(engine)
     api = FastAPI()
-    for module in (accounts, catalog, purchases):
+    for module in (accounts, catalog, purchases, consumption):
         api.include_router(module.router)
 
     def db():
@@ -131,3 +131,37 @@ def test_profile_is_private_and_needs_consent(app):
     assert ana.put("/api/v1/me/profile", json=child).status_code == 422
     assert ana.delete("/api/v1/me/profile").status_code == 204
     assert ana.get("/api/v1/me").json()["profile"] is None
+
+
+def eat(client, purchase_id, amount, **extra):
+    body = {"purchase_id": purchase_id, "amount": amount, "eaten_on": str(date.today()), **extra}
+    return client.post("/api/v1/consumption", json=body)
+
+
+def test_eating_empties_the_pantry_and_stays_private(app):
+    ana, me = register(app, "ana")
+    beto, _ = register(app, "beto", me["invite_code"])
+    eva, _ = register(app, "eva")
+    product = ana.put("/api/v1/products", json={**PAN, "grams": 500}).json()
+    purchase = buy(ana, product["id"]).json()["id"]  # 2 paquetes
+
+    def left():
+        return [p["remaining"] for p in beto.get("/api/v1/pantry").json()]
+
+    mine = eat(ana, purchase, 0.5).json()
+    assert left() == [1.5]
+    assert eat(eva, purchase, 1).status_code == 404
+    assert eat(ana, purchase, 3).status_code == 422
+    # Sin cantidad: todo lo que quedaba.
+    assert eat(beto, purchase, None, wasted=True).json()["packages"] == 1.5
+    assert left() == []
+    assert eat(beto, purchase, 1).status_code == 409
+
+    # Lo comido es de cada quien; lo botado es del hogar.
+    assert [e["wasted"] for e in ana.get("/api/v1/consumption").json()] == [True, False]
+    assert [e["wasted"] for e in beto.get("/api/v1/consumption").json()] == [True]
+    assert beto.delete(f"/api/v1/consumption/{mine['id']}").status_code == 404
+    assert ana.delete(f"/api/v1/consumption/{mine['id']}").status_code == 204
+    assert left() == [0.5]
+    assert ana.delete(f"/api/v1/purchases/{purchase}").status_code == 204
+    assert beto.get("/api/v1/consumption").json() == []

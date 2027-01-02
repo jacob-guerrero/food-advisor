@@ -146,8 +146,9 @@ export function Account({ me, onChange, onProfile }: Props) {
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
               />
-              Autorizo guardar mi usuario, mis productos y mis compras para mostrar el historial de
-              mi hogar. Las personas de mi hogar los ven. Puedo borrar mi cuenta cuando quiera.
+              Autorizo guardar mi usuario, mis productos, mis compras y lo que como para mostrar el
+              historial. Mi hogar ve las compras y lo que se bota; lo que como, solo yo. Puedo
+              borrar mi cuenta cuando quiera.
             </label>
           </>
         )}
